@@ -17,6 +17,8 @@
 #include "ui/text.h"
 #include "xmlfile.h"
 
+#include <map>
+
 
 //**************************************************************************
 //  CONSTANTS
@@ -316,6 +318,11 @@ public:
 	// setters
 	void set_enable(bool enable, bool show);
 
+	// libretro frontend interface (retro_cheat_set / retro_cheat_reset).
+	// code is one native MAME <cheat> XML fragment; slots run in index order.
+	bool set_libretro_cheat(unsigned index, bool enabled, char const *code);
+	void reset_libretro_cheats();
+
 	// actions
 	void reload();
 	bool save_all(std::string const &filename);
@@ -330,13 +337,25 @@ public:
 	static uint64_t execute_tobcd(int params, uint64_t const *param);
 
 private:
+	// a cheat supplied by the libretro frontend
+	struct libretro_cheat_slot
+	{
+		std::string code;
+		std::unique_ptr<cheat_entry> entry;
+		bool enabled = false;
+	};
+
 	// internal helpers
 	void frame_update();
 	void load_cheats(std::string const &filename);
+	std::unique_ptr<cheat_entry> parse_libretro_cheat(unsigned index, char const *code);
+	void enable_libretro_cheat(libretro_cheat_slot &cheat);
+	void disable_libretro_cheat(libretro_cheat_slot &cheat);
 
 	// internal state
 	running_machine &                           m_machine;      // reference to our machine
 	std::vector<std::unique_ptr<cheat_entry>>   m_cheatlist;    // cheat list
+	std::map<unsigned, libretro_cheat_slot>     m_libretro_cheats; // libretro-injected cheats, ordered by frontend index
 	uint64_t                                    m_framecount;   // frame count
 	std::vector<std::string>                    m_output;       // array of output strings
 	std::vector<ui::text_layout::text_justify>  m_justify;      // justification for each string

@@ -70,6 +70,7 @@ char joystick_deadzone[8];
 char joystick_saturation[8];
 char joystick_threshold[8];
 char alternate_renderer = 0;
+char mame_view[64] = "";
 
 // emu flags
 static bool arcade = false;
@@ -500,6 +501,14 @@ static void Set_Default_Option(void)
    {
       Add_Option("-joystick_map");
       Add_Option(mame_4way_map);
+   }
+
+   // Per-game view chosen by the frontend from its display-size lookup table.
+   // "auto" leaves the option empty, letting MAME use its default view.
+   if (mame_view[0])
+   {
+      Add_Option("-view");
+      Add_Option(mame_view);
    }
 
    if (mouse_enable)

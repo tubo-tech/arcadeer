@@ -109,6 +109,9 @@ extern char joystick_deadzone[8];
 extern char joystick_saturation[8];
 extern char joystick_threshold[8];
 extern char alternate_renderer;
+// Set by the frontend per game: "standard" / "cropped" / "stretched" / "auto".
+// Maps to a -view value before the MAME machine is created.
+extern char mame_view[64];
 
 extern int fb_width;
 extern int fb_height;

@@ -1,0 +1,5 @@
+// NeoGeo MVS/AES family plus the NeoGeo PCB variants and NeoGeo CD/CDZ
+// present in the current FBNeo arcade catalog.
+snk/neogeo.cpp
+snk/neopcb.cpp
+snk/neogeocd.cpp

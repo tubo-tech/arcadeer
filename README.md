@@ -1,120 +1,92 @@
-# **Libretro notice** #
+# Arcadeer
 
-Before sending bug reports to the upstream bug tracker, make sure the bugs are reproducible in the latest standalone release.
+Arcadeer is an independent, ARCADE-only libretro build of MAME 0.289. It is
+the arcade core used by the DuckyGaGa emulator and is intended for iOS and
+Android.
 
-To build libretro MAME core from source you need to use `Makefile.libretro` make file:
+> Arcadeer is not affiliated with or endorsed by the MAME project or its
+> maintainers. MAME is a registered trademark of Gregory Ember; the name is
+> used only to credit the upstream project.
 
-```
-make -f Makefile.libretro
-```
+## Scope
 
+Arcadeer builds only the MAME machine set that exactly matches the FBNeo
+Arcade-only DAT:
 
-For faster building after the initial makefile creation:
+- FBNeo Arcade-only DAT: 8,925 names;
+- exact matches in MAME 0.289's machine list: 7,797;
+- FBNeo Arcade names without an exact MAME match: 1,128 (not included);
+- libretro driver-list entries built: 7,798 (7,797 machines + `___empty`).
 
-```
-make -f Makefile.libretro PREMAKE=0
-```
+NES, GBA, Mega Drive and other non-arcade systems use their own emulator cores
+and are not included in this core.
 
-For Windows install `lld` for much faster linking.
+## Features
 
-# MAME
+- MAME's libretro core API for the ARCADE driver set, built with
+  `SUBTARGET=arcade`.
+- The checked-in whitelist `src/mame/fbneo_arcade.flt` and its generator/coverage
+  records.
+- libretro cheat API support (`retro_cheat_set` / `retro_cheat_reset`).
+- The internal `mame_view` core option for ARCADE display-size selection
+  (`standard`, `cropped`, `stretched`, `auto`).
 
-## What is MAME?
+See [MODIFICATIONS.md](MODIFICATIONS.md) for the complete fork-specific change
+list against upstream.
 
-MAME is a multi-purpose emulation framework.
+## Build
 
-MAME's purpose is to preserve decades of software history. As electronic technology continues to rush forward, MAME prevents this important "vintage" software from being lost and forgotten. This is achieved by documenting the hardware and how it functions. The source code to MAME serves as this documentation. The fact that the software is usable serves primarily to validate the accuracy of the documentation (how else can you prove that you have recreated the hardware faithfully?). Over time, MAME (originally stood for Multiple Arcade Machine Emulator) absorbed the sister-project MESS (Multi Emulator Super System), so MAME now documents a wide variety of (mostly vintage) computers, video game consoles and calculators, in addition to the arcade video games that were its initial focus.
+### iOS arm64
 
-## Where can I find out more?
+Requirements: macOS, Xcode command-line tools with the iPhoneOS SDK, `make`,
+and `python3`.
 
-* [Official MAME Development Team Site](https://www.mamedev.org/) (includes binary downloads, wiki, forums, and more)
-* [MAME Testers](https://mametesters.org/) (official bug tracker for MAME)
-
-### Community
-
-* [MAME Forums on bannister.org](https://forums.bannister.org/ubbthreads.php?ubb=cfrm&c=5)
-* [r/MAME](https://www.reddit.com/r/MAME/) on Reddit
-* [MAMEWorld Forums](https://www.mameworld.info/ubbthreads/)
-
-## Development
-
-![Alt](https://repobeats.axiom.co/api/embed/8461d8ae4630322dafc736fc25782de214b49630.svg "Repobeats analytics image")
-
-### CI status and code scanning
-
-[![CI (Linux)](https://github.com/mamedev/mame/workflows/CI%20(Linux)/badge.svg)](https://github.com/mamedev/mame/actions/workflows/ci-linux.yml) [![CI (Windows](https://github.com/mamedev/mame/workflows/CI%20(Windows)/badge.svg)](https://github.com/mamedev/mame/actions/workflows/ci-windows.yml) [![CI (macOS)](https://github.com/mamedev/mame/workflows/CI%20(macOS)/badge.svg)](https://github.com/mamedev/mame/actions/workflows/ci-macos.yml) [![Compile UI translations](https://github.com/mamedev/mame/workflows/Compile%20UI%20translations/badge.svg)](https://github.com/mamedev/mame/actions/workflows/language.yml) [![Build documentation](https://github.com/mamedev/mame/workflows/Build%20documentation/badge.svg)](https://github.com/mamedev/mame/actions/workflows/docs.yml)  [![Coverity Scan Status](https://scan.coverity.com/projects/5727/badge.svg?flat=1)](https://scan.coverity.com/projects/mame-emulator)
-
-### How to compile?
-
-If you're on a UNIX-like system (including Linux and macOS), it could be as easy as typing
-
-```
-make
+```bash
+./scripts/build-ios-arcade.sh
 ```
 
-for a full build,
+The script validates the whitelist with MAME's `makedep.py`, performs a clean
+build, checks the ARM64 / iOS 12.0 output and required libretro exports, and
+writes:
 
-```
-make SUBTARGET=tiny
-```
+- `dist/ios/arcade_libretro_mame.dylib`
+- `dist/ios/build-info.txt`
+- `dist/ios/build-ios.log`
 
-for a build including a small subset of supported systems.
+Options: `--jobs N`, `--out-dir DIR`, `--incremental`, `--no-strip`, `--help`.
+Full details are in [ARCADE_LIBRETRO_BUILD.md](ARCADE_LIBRETRO_BUILD.md).
 
-See the [Compiling MAME](http://docs.mamedev.org/initialsetup/compilingmame.html) page on our documentation site for more information, including prerequisites for macOS and popular Linux distributions.
+### Android
 
-For recent versions of macOS you need to install [Xcode](https://developer.apple.com/xcode/) including command-line tools and [SDL 2.0](https://github.com/libsdl-org/SDL/releases/latest).
+The Android build script is planned. It must source the same
+`scripts/arcade-libretro-config.sh`, use the same `SUBTARGET=arcade` and
+`SOURCEFILTER=src/mame/fbneo_arcade.flt`, and apply the same checks as iOS so
+both platforms package the same driver set and features.
 
-For Windows users, we provide a ready-made [build environment](http://www.mamedev.org/tools/) based on MinGW-w64.
+## Compatibility identifiers
 
-Visual Studio builds are also possible, but you still need [build environment](http://www.mamedev.org/tools/) based on MinGW-w64.
-In order to generate solution and project files just run:
+The libretro loader filename `arcade_libretro_mame` and the existing `mame_*`
+libretro option keys are kept as technical compatibility identifiers for the
+current application and for saved settings. They are not product branding.
 
-```
-make vs2022
-```
-or use this command to build it directly using msbuild
+## Licensing
 
-```
-make vs2022 MSBUILD=1
-```
+Arcadeer as a whole is distributed under **GPL-2.0-or-later**.
 
-### Coding standard
+- [LICENSE](LICENSE) — GPL version 2 text;
+- [COPYING](COPYING) — upstream MAME's copyright, trademark and third-party
+  notices (kept unchanged);
+- [NOTICE.md](NOTICE.md) — Arcadeer's attribution and trademark notice;
+- `docs/legal/` — the individual licenses (GPL-2.0, LGPL-2.1, BSD-2-Clause,
+  BSD-3-Clause, MIT, BSL-1.0, CC0, Zlib) for components used by MAME.
 
-MAME source code should be viewed and edited with your editor set to use four spaces per tab. Tabs are used for initial indentation of lines, with one tab used per indentation level. Spaces are used for other alignment within a line.
+Keep the original copyright headers in source files. Some files remain under
+their original permissive licenses as stated in their headers and in
+[COPYING](COPYING); do not remove those notices when redistributing.
 
-Some parts of the code follow [Allman style](https://en.wikipedia.org/wiki/Indent_style#Allman_style); some parts of the code follow [K&R style](https://en.wikipedia.org/wiki/Indent_style#K.26R_style) -- mostly depending on who wrote the original version. **Above all else, be consistent with what you modify, and keep whitespace changes to a minimum when modifying existing source.** For new code, the majority tends to prefer Allman style, so if you don't care much, use that.
+## Upstream
 
-All contributors need to either add a standard header for license info (on new files) or inform us of their wishes regarding which of the following licenses they would like their code to be made available under: the [BSD-3-Clause](http://opensource.org/licenses/BSD-3-Clause) license, the [LGPL-2.1](http://opensource.org/licenses/LGPL-2.1), or the [GPL-2.0](http://opensource.org/licenses/GPL-2.0).
-
-See more specific [C++ Coding Guidelines](https://docs.mamedev.org/contributing/cxx.html) on our documentation web site.
-
-## License
-
-The MAME project as a whole is made available under the terms of the
-[GNU General Public License, version 2](http://opensource.org/licenses/GPL-2.0)
-or later (GPL-2.0+), since it contains code made available under multiple
-GPL-compatible licenses.  A great majority of the source files (over 90%
-including core files) are made available under the terms of the
-[3-clause BSD License](http://opensource.org/licenses/BSD-3-Clause), and we
-would encourage new contributors to make their contributions available under the
-terms of this license.
-
-Please note that MAME is a registered trademark of Gregory Ember, and permission
-is required to use the "MAME" name, logo, or wordmark.
-
-<a href="http://opensource.org/licenses/GPL-2.0" target="_blank">
-<img align="right" width="100" src="https://opensource.org/wp-content/uploads/2009/06/OSIApproved.svg">
-</a>
-
-    Copyright (c) 1997-2026  MAMEdev and contributors
-
-    This program is free software; you can redistribute it and/or modify it
-    under the terms of the GNU General Public License version 2, as provided in
-    docs/legal/GPL-2.0.
-
-    This program is distributed in the hope that it will be useful, but WITHOUT
-    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
-    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
-    more details.
-
-Please see [COPYING](COPYING) for more details.
+- [libretro/MAME](https://github.com/libretro/MAME), upstream commit
+  `cc989eb6a2682f4f49ed968cfe24176714c933bf` (MAME 0.289 plus libretro port);
+- [MAME](https://www.mamedev.org/) and
+  [MAME documentation](https://docs.mamedev.org/).

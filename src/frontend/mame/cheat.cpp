@@ -1067,9 +1067,11 @@ cheat_manager::cheat_manager(running_machine &machine)
 	, m_disabled(true)
 	, m_symtable(machine, symbol_table::BUILTIN_GLOBALS)
 {
+#if !defined(__LIBRETRO__)
 	// if the cheat engine is disabled, we're done
 	if (!machine.options().cheat())
 		return;
+#endif
 
 	// in its current form, cheat_manager is tightly coupled to mame_ui_manager; therefore we
 	// expect this call to succeed
@@ -1090,6 +1092,13 @@ cheat_manager::cheat_manager(running_machine &machine)
 
 	// load the cheats
 	reload();
+
+#if defined(__LIBRETRO__)
+	// retro_cheat_set() can supply cheats even when -nocheat disables
+	// loading MAME's own cheat files. Entries remain disabled until the
+	// frontend enables them.
+	m_disabled = false;
+#endif
 }
 
 
@@ -1132,6 +1141,192 @@ void cheat_manager::set_enable(bool enable, bool show)
 		if (show)
 			machine().popmessage("Cheats Enabled");
 	}
+}
+
+
+//-------------------------------------------------
+//  set_libretro_cheat - implement retro_cheat_set
+//-------------------------------------------------
+
+bool cheat_manager::set_libretro_cheat(unsigned index, bool enabled, char const *code)
+{
+	auto slot(m_libretro_cheats.find(index));
+
+	if (!enabled)
+	{
+		if (slot != m_libretro_cheats.end())
+		{
+			disable_libretro_cheat(slot->second);
+			slot->second.enabled = false;
+		}
+		return true;
+	}
+
+	if (!code || !code[0])
+	{
+		osd_printf_error("libretro cheat %u: empty code\n", index);
+		return false;
+	}
+
+	// Re-sending an already active slot is a no-op.  In particular, a
+	// re-sent oneshot is not executed again until it is disabled first.
+	if (slot != m_libretro_cheats.end() && slot->second.code == code)
+	{
+		if (!slot->second.enabled)
+		{
+			enable_libretro_cheat(slot->second);
+			slot->second.enabled = true;
+		}
+		return true;
+	}
+
+	// Parse and validate before touching the currently working slot.
+	std::unique_ptr<cheat_entry> new_entry(parse_libretro_cheat(index, code));
+	if (!new_entry)
+		return false;
+
+	if (slot == m_libretro_cheats.end())
+	{
+		slot = m_libretro_cheats.emplace(index, libretro_cheat_slot()).first;
+	}
+	else
+	{
+		disable_libretro_cheat(slot->second);
+	}
+
+	slot->second.code = code;
+	slot->second.entry = std::move(new_entry);
+	slot->second.enabled = false;
+	enable_libretro_cheat(slot->second);
+	slot->second.enabled = true;
+	return true;
+}
+
+//-------------------------------------------------
+//  reset_libretro_cheats - implement retro_cheat_reset
+//-------------------------------------------------
+
+void cheat_manager::reset_libretro_cheats()
+{
+	for (auto &slot : m_libretro_cheats)
+		disable_libretro_cheat(slot.second);
+	m_libretro_cheats.clear();
+}
+
+//-------------------------------------------------
+//  parse_libretro_cheat - parse one native <cheat>
+//-------------------------------------------------
+
+std::unique_ptr<cheat_entry> cheat_manager::parse_libretro_cheat(unsigned index, char const *code)
+{
+	std::string input(code ? code : "");
+	std::string::size_type const first(input.find_first_not_of(" \t\r\n"));
+	if (first == std::string::npos)
+	{
+		osd_printf_error("libretro cheat %u: empty code\n", index);
+		return nullptr;
+	}
+	std::string::size_type const last(input.find_last_not_of(" \t\r\n"));
+	input = input.substr(first, last - first + 1);
+
+	std::string xml("<mamecheat version=\"1\">\n");
+	xml.append(input).append("\n</mamecheat>\n");
+
+	util::xml::parse_options options;
+	util::xml::parse_error error;
+	options.error = &error;
+	util::xml::file::ptr const root(util::xml::file::string_read(xml.c_str(), &options));
+	if (!root)
+	{
+		osd_printf_error(
+				"libretro cheat %u: XML parse error at line %d, column %d: %s\n",
+				index, error.error_line, error.error_column,
+				error.error_message ? error.error_message : "unknown error");
+		return nullptr;
+	}
+
+	util::xml::data_node *const mamecheat(root->get_child("mamecheat"));
+	if (!mamecheat || mamecheat->get_attribute_int("version", 0) != CHEAT_VERSION)
+	{
+		osd_printf_error("libretro cheat %u: missing or invalid mamecheat element\n", index);
+		return nullptr;
+	}
+
+	util::xml::data_node *const cheatnode(mamecheat->get_child("cheat"));
+	if (!cheatnode)
+	{
+		osd_printf_error("libretro cheat %u: code must contain a single <cheat> element\n", index);
+		return nullptr;
+	}
+	if (cheatnode->get_next_sibling("cheat"))
+	{
+		osd_printf_error("libretro cheat %u: code must contain exactly one <cheat> element\n", index);
+		return nullptr;
+	}
+
+	// The frontend already has its own display name for the entry.  Native
+	// MAME cheat entries still require a description attribute.
+	char const *const description(cheatnode->get_attribute_string("desc", nullptr));
+	if (!description || !description[0])
+	{
+		std::string const generated(string_format("Libretro cheat %u", index));
+		cheatnode->set_attribute("desc", generated.c_str());
+	}
+
+	try
+	{
+		std::unique_ptr<cheat_entry> entry(
+				std::make_unique<cheat_entry>(*this, m_symtable, "<libretro>", *cheatnode));
+
+		// retro_cheat_set() only conveys on/off state.  Parameterised native
+		// entries need a value, so make the data layer expand those before
+		// handing them to this interface.
+		if (!entry->is_oneshot() && !entry->is_onoff())
+		{
+			osd_printf_error(
+					"libretro cheat %u: only on/off and oneshot cheats without parameters are supported\n",
+					index);
+			return nullptr;
+		}
+		return entry;
+	}
+	catch (emu_fatalerror const &err)
+	{
+		osd_printf_error("libretro cheat %u: %s\n", index, err.what());
+		return nullptr;
+	}
+	catch (std::exception const &err)
+	{
+		osd_printf_error("libretro cheat %u: %s\n", index, err.what());
+		return nullptr;
+	}
+}
+
+//-------------------------------------------------
+//  enable_libretro_cheat - turn on one injected entry
+//-------------------------------------------------
+
+void cheat_manager::enable_libretro_cheat(libretro_cheat_slot &cheat)
+{
+	if (!cheat.entry)
+		return;
+
+	// Use execute_on_script directly for oneshots so the core does not emit
+	// MAME UI popmessages through its libretro frontend.
+	if (cheat.entry->is_oneshot())
+		cheat.entry->execute_on_script();
+	else
+		cheat.entry->select_next_state();
+}
+
+//-------------------------------------------------
+//  disable_libretro_cheat - turn off one injected entry
+//-------------------------------------------------
+
+void cheat_manager::disable_libretro_cheat(libretro_cheat_slot &cheat)
+{
+	if (cheat.enabled && cheat.entry)
+		cheat.entry->select_default_state();
 }
 
 
@@ -1386,6 +1581,11 @@ void cheat_manager::frame_update()
 	// iterate over running cheats and execute them
 	for (auto &cheat : m_cheatlist)
 		cheat->frame_update();
+
+	// execute libretro-injected cheats in ascending frontend-index order
+	for (auto &slot : m_libretro_cheats)
+		if (slot.second.enabled && slot.second.entry)
+			slot.second.entry->frame_update();
 
 	// increment the frame counter
 	m_framecount++;

@@ -1,0 +1,36 @@
+name: Validate Arcadeer whitelist
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  whitelist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Check build scripts
+        run: |
+          bash -n scripts/arcade-libretro-config.sh scripts/build-ios-arcade.sh
+
+      - name: Validate ARCADE driver-list count
+        run: |
+          set -euo pipefail
+          output="$(mktemp)"
+          python3 scripts/build/makedep.py -r "$PWD" driverlist \
+            "$PWD/src/mame/mame.lst" \
+            -f "$PWD/src/mame/fbneo_arcade.flt" > "$output"
+          count="$(grep -c '^GAME_EXTERN(' "$output")"
+          echo "driver-list entries: ${count}"
+          test "${count}" -eq 7798
+
+      - name: Check licensing files
+        run: test -f LICENSE && test -f COPYING && test -f NOTICE.md

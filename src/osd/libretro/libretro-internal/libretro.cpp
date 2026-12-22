@@ -14,6 +14,7 @@
 #include "uiinput.h"
 #include "drivenum.h"
 #include "../frontend/mame/mame.h"
+#include "../frontend/mame/cheat.h"
 
 #include "libretro.h"
 #include "libretro_shared.h"
@@ -705,6 +706,22 @@ static void check_variables(void)
    {
       sprintf(mediaType,"-%s",var.value);
    }
+
+   // App-internal option for automatic NeoGeo view selection. The value is not
+   // shown in a UI; the frontend picks it per game and the core translates it
+   // to a MAME layout view name here.
+   var.key   = CORE_NAME "_view";
+   var.value = NULL;
+   mame_view[0] = '\0';
+   if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+   {
+      if (!strcmp(var.value, "standard"))
+         snprintf(mame_view, sizeof(mame_view), "%s", "Screen 0 Standard (320x224)");
+      else if (!strcmp(var.value, "cropped"))
+         snprintf(mame_view, sizeof(mame_view), "%s", "Screen 0 Cropped (304x224)");
+      else if (!strcmp(var.value, "stretched"))
+         snprintf(mame_view, sizeof(mame_view), "%s", "Screen 0 Stretched (304x224)");
+   }
 }
 
 unsigned retro_api_version(void)
@@ -716,7 +733,7 @@ void retro_get_system_info(struct retro_system_info *info)
 {
    memset(info, 0, sizeof(*info));
 
-   info->library_name     = "MAME";
+   info->library_name     = "Arcadeer";
    info->library_version  = build_version;
    info->valid_extensions = "cmd|zip|7z";
    info->need_fullpath    = true;
@@ -870,7 +887,7 @@ void retro_init(void)
    libretro_vfs_init();
 
    log_cb(RETRO_LOG_INFO, "------------------------\n");
-   log_cb(RETRO_LOG_INFO, "MAME %s\n", build_version);
+   log_cb(RETRO_LOG_INFO, "Arcadeer %s\n", build_version);
    log_cb(RETRO_LOG_INFO, "------------------------\n");
 }
 
@@ -1163,8 +1180,23 @@ size_t retro_get_memory_size(unsigned type)
 }
 
 bool retro_load_game_special(unsigned game_type, const struct retro_game_info *info, size_t num_info) { return false; }
-void retro_cheat_reset(void) {}
-void retro_cheat_set(unsigned unused, bool unused1, const char* unused2) {}
+/* libretro cheats: each code is one native MAME <cheat> XML fragment. */
+void retro_cheat_reset(void)
+{
+   if (mame_machine_manager::instance() != NULL)
+   {
+      if (cheat_manager *cheat = mame_machine_manager::instance()->cheat_if_available())
+         cheat->reset_libretro_cheats();
+   }
+}
+void retro_cheat_set(unsigned index, bool enabled, const char* code)
+{
+   if (mame_machine_manager::instance() != NULL)
+   {
+      if (cheat_manager *cheat = mame_machine_manager::instance()->cheat_if_available())
+         cheat->set_libretro_cheat(index, enabled, code);
+   }
+}
 void retro_set_controller_port_device(unsigned in_port, unsigned device) {}
 
 void *retro_get_fb_ptr(void)
