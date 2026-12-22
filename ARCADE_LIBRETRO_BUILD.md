@@ -5,6 +5,9 @@ whitelist is the exact-name intersection of the FBNeo Arcade only DAT and
 MAME 0.289's machine list: 7,797 machines plus MAME's required `___empty`
 driver-list entry.
 
+Builds are local only: this repository intentionally has no GitHub Actions
+workflows. Run the build script on a Mac with Xcode; do not add CI jobs.
+
 ## iOS build (one command)
 
 Requirements: macOS with Xcode command-line tools (iPhoneOS SDK), `make`,

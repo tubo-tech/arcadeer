@@ -36,6 +36,9 @@ list against upstream.
 
 ## Build
 
+This repository has no GitHub Actions workflows. Arcadeer is built locally by
+running the scripts below; there are no CI, release, or upload jobs.
+
 ### iOS arm64
 
 Requirements: macOS, Xcode command-line tools with the iPhoneOS SDK, `make`,

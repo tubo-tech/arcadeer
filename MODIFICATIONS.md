@@ -51,9 +51,8 @@ machinery.
 - `ARCADE_LIBRETRO_BUILD.md`, `README.md` — build and project documentation.
 - `LICENSE`, `NOTICE.md`, `MODIFICATIONS.md`, `CONTRIBUTING.md`,
   `SECURITY.md` — licensing and project metadata.
-- `.github/workflows/validate-arcadeer.yml` — small whitelist/license check.
-  The inherited upstream libretro workflows were removed because they build
-  MAME's own subtargets and do not validate this fork's ARCADE whitelist.
+- No GitHub Actions workflows are kept. All ARCADE builds are run locally with
+  `scripts/build-ios-arcade.sh`; there are no CI, release or upload jobs.
 
 ## Unchanged upstream material
 
