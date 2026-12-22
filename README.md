@@ -49,7 +49,7 @@ The script validates the whitelist with MAME's `makedep.py`, performs a clean
 build, checks the ARM64 / iOS 12.0 output and required libretro exports, and
 writes:
 
-- `dist/ios/arcade_libretro_mame.dylib`
+- `dist/ios/arcade_libretro_arcadeer.dylib`
 - `dist/ios/build-info.txt`
 - `dist/ios/build-ios.log`
 
@@ -65,7 +65,7 @@ both platforms package the same driver set and features.
 
 ## Compatibility identifiers
 
-The libretro loader filename `arcade_libretro_mame` and the existing `mame_*`
+The libretro loader filename `arcade_libretro_arcadeer` and the existing `mame_*`
 libretro option keys are kept as technical compatibility identifiers for the
 current application and for saved settings. They are not product branding.
 

@@ -37,9 +37,9 @@ machinery.
 
 - `src/osd/libretro/libretro-internal/libretro.cpp` — the libretro
   `library_name` is `Arcadeer`, and the startup log line uses the Arcadeer
-  name. Internal compatibility identifiers such as the `mame_view` option,
-  other `mame_*` option keys, and the loader filename
-  `arcade_libretro_mame` are intentionally unchanged for the application.
+  name. The application-facing loader filename is
+  `arcade_libretro_arcadeer`. Internal compatibility identifiers such as the
+  `mame_view` option and other `mame_*` option keys remain unchanged.
 
 ## Build tooling and documentation
 

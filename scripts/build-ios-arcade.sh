@@ -31,7 +31,7 @@ Options:
   -h, --help      Show this help.
 
 Output:
-  dist/ios/arcade_libretro_mame.dylib
+  dist/ios/arcade_libretro_arcadeer.dylib
   dist/ios/build-ios.log
 EOF
 }

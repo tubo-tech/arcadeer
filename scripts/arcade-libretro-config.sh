@@ -16,4 +16,4 @@ ARCADE_SOURCEFILTER="src/mame/fbneo_arcade.flt"
 ARCADE_EXPECTED_DRIVER_LIST_ENTRIES=7798
 
 # Basename used by the app's core loader/framework packaging.
-ARCADE_CORE_BASENAME="${ARCADE_CORE_BASENAME:-arcade_libretro_mame}"
+ARCADE_CORE_BASENAME="${ARCADE_CORE_BASENAME:-arcade_libretro_arcadeer}"

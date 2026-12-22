@@ -28,7 +28,7 @@ The script:
 4. checks the output is arm64 / iOS minimum 12.0 and exports
    `retro_init`, `retro_load_game`, `retro_run`, `retro_cheat_set`,
    `retro_cheat_reset`;
-5. writes `dist/ios/arcade_libretro_mame.dylib` (stripped by default) and
+5. writes `dist/ios/arcade_libretro_arcadeer.dylib` (stripped by default) and
    `dist/ios/build-info.txt`.
 
 Other options: `--jobs N`, `--out-dir DIR`, `--no-strip`, `--help`.
